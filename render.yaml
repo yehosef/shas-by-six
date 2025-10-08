@@ -15,7 +15,3 @@ services:
         value: ./db/shas_by_six.db
       - key: PORT
         value: 10000
-    disk:
-      name: shas-database
-      mountPath: /opt/render/project/src/backend/db
-      sizeGB: 1
