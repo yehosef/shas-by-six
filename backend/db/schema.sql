@@ -21,13 +21,16 @@ CREATE TABLE IF NOT EXISTS masechtot (
 );
 
 -- Amudim (Pages) table
--- Note: Text content is served directly from JSON files, not stored in database
 CREATE TABLE IF NOT EXISTS amudim (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     masechet_id INTEGER NOT NULL,
     daf_number INTEGER NOT NULL,
     amud_side TEXT NOT NULL CHECK(amud_side IN ('a', 'b')),
     short_name TEXT,
+    gemara_text TEXT,
+    rashi_text TEXT,
+    tosfos_text TEXT,
+    gemara_segments TEXT,
     created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
     FOREIGN KEY (masechet_id) REFERENCES masechtot(id),
