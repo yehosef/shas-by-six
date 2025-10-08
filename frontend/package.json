@@ -1,0 +1,24 @@
+{
+  "name": "shas-by-six-frontend",
+  "version": "1.0.0",
+  "description": "Frontend for Shas by Six - Gemara learning tool",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "lint": "eslint src"
+  },
+  "dependencies": {
+    "vue": "^3.4.27",
+    "vue-router": "^4.3.2",
+    "pinia": "^2.1.7",
+    "axios": "^1.7.7"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-vue": "^5.0.5",
+    "vite": "^5.3.1",
+    "eslint": "^8.57.0",
+    "eslint-plugin-vue": "^9.26.0",
+    "@vue/eslint-config-standard": "^8.0.1"
+  }
+}

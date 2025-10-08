@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: shas-by-six
+    runtime: node
+    region: oregon
+    plan: free
+    buildCommand: npm install && cd frontend && npm install && npm run build && cd ../backend && npm install
+    startCommand: cd backend && npm start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: DATABASE_PATH
+        value: ./db/shas_by_six.db
+      - key: PORT
+        value: 10000
+    disk:
+      name: shas-database
+      mountPath: /opt/render/project/src/backend/db
+      sizeGB: 1
