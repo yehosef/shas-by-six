@@ -1,6 +1,7 @@
 import express from 'express';
 import { query, get, run } from '../config/database.js';
 import { optionalAuth, authenticate, authorize } from '../middleware/auth.js';
+import { getAmudText } from '../services/textService.js';
 
 const router = express.Router();
 
@@ -91,24 +92,23 @@ router.get('/:masechetIdentifier/:daf/:side', optionalAuth, async (req, res, nex
             `, [req.user.id, amud.id]);
         }
 
-        // Parse JSON segments if they exist
-        if (amud.gemara_segments) {
+        // Get text from JSON files
+        const textData = getAmudText(amud.name_english, amud.daf_number, amud.amud_side);
+
+        if (textData) {
+            // Parse JSON segments
             try {
-                amud.gemara_segments = JSON.parse(amud.gemara_segments);
+                amud.gemara_segments = JSON.parse(textData.gemara_segments);
             } catch (e) {
                 console.error('Failed to parse gemara_segments:', e);
             }
-        }
-        if (amud.rashi_segments) {
             try {
-                amud.rashi_segments = JSON.parse(amud.rashi_segments);
+                amud.rashi_segments = JSON.parse(textData.rashi_segments);
             } catch (e) {
                 console.error('Failed to parse rashi_segments:', e);
             }
-        }
-        if (amud.tosfos_segments) {
             try {
-                amud.tosfos_segments = JSON.parse(amud.tosfos_segments);
+                amud.tosfos_segments = JSON.parse(textData.tosfos_segments);
             } catch (e) {
                 console.error('Failed to parse tosfos_segments:', e);
             }
