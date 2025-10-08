@@ -12,7 +12,6 @@ import sectionsRoutes from './routes/sections.js';
 import progressRoutes from './routes/progress.js';
 import sefariaRoutes from './routes/sefaria.js';
 import { errorHandler } from './middleware/errorHandler.js';
-import { ensureDatabaseExists } from './config/auto-init-database.js';
 
 dotenv.config();
 
@@ -56,13 +55,6 @@ if (process.env.NODE_ENV === 'production') {
 
 app.use(errorHandler);
 
-// Start server with database initialization
-async function startServer() {
-    await ensureDatabaseExists();
-
-    app.listen(PORT, () => {
-        console.log(`Server running on port ${PORT}`);
-    });
-}
-
-startServer();
+app.listen(PORT, () => {
+    console.log(`Server running on port ${PORT}`);
+});

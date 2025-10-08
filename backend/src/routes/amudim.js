@@ -61,7 +61,7 @@ router.get('/:masechetIdentifier/:daf/:side', optionalAuth, async (req, res, nex
         }
 
         const amud = await get(`
-            SELECT a.*, m.name_english, m.name_hebrew
+            SELECT a.*, m.name_english, m.name_hebrew, m.json_filename
             FROM amudim a
             JOIN masechtot m ON a.masechet_id = m.id
             WHERE a.masechet_id = ? AND a.daf_number = ? AND a.amud_side = ?
@@ -71,6 +71,15 @@ router.get('/:masechetIdentifier/:daf/:side', optionalAuth, async (req, res, nex
             const error = new Error('Amud not found');
             error.type = 'notfound';
             throw error;
+        }
+
+        // Load text from JSON files
+        const textData = getAmudText(amud.json_filename, amud.daf_number, amud.amud_side);
+        if (textData) {
+            amud.gemara_text = textData.gemara_text;
+            amud.gemara_segments = textData.gemara_segments;
+            amud.rashi_text = textData.rashi_text;
+            amud.tosfos_text = textData.tosfos_text;
         }
 
         const sections = await query(`
@@ -90,28 +99,6 @@ router.get('/:masechetIdentifier/:daf/:side', optionalAuth, async (req, res, nex
                     SELECT id FROM sections WHERE amud_id = ?
                 )
             `, [req.user.id, amud.id]);
-        }
-
-        // Get text from JSON files
-        const textData = getAmudText(amud.name_english, amud.daf_number, amud.amud_side);
-
-        if (textData) {
-            // Parse JSON segments
-            try {
-                amud.gemara_segments = JSON.parse(textData.gemara_segments);
-            } catch (e) {
-                console.error('Failed to parse gemara_segments:', e);
-            }
-            try {
-                amud.rashi_segments = JSON.parse(textData.rashi_segments);
-            } catch (e) {
-                console.error('Failed to parse rashi_segments:', e);
-            }
-            try {
-                amud.tosfos_segments = JSON.parse(textData.tosfos_segments);
-            } catch (e) {
-                console.error('Failed to parse tosfos_segments:', e);
-            }
         }
 
         res.json({

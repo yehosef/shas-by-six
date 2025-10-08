@@ -6,13 +6,9 @@ build/
 .env.local
 .env.*.local
 .DS_Store
-*.db
-*.sqlite
-*.sqlite3
 .vscode/
 .idea/
 *.swp
 *.swo
 *~
-backend/db/*.db
 frontend/dist/

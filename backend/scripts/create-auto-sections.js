@@ -1,5 +1,4 @@
 import { query, run, get } from '../src/config/database.js';
-import { getAmudText } from '../src/services/textService.js';
 
 /**
  * Automatically create 6 sections for each amud in Berachos (first 10 pages)
@@ -86,26 +85,18 @@ function createDescription(sectionTexts, sectionNum, totalSections = 6) {
     return `חלק ${sectionNum} - Section ${sectionNum}`;
 }
 
-async function createSectionsForAmud(amudId, dafNumber, side, masechetName) {
+async function createSectionsForAmud(amudId, dafNumber, side) {
     const amud = await get(
-        'SELECT id FROM amudim WHERE id = ?',
+        'SELECT id, gemara_segments FROM amudim WHERE id = ?',
         [amudId]
     );
 
-    if (!amud) {
-        console.log(`  ⚠️  Amud not found: ${dafNumber}${side}`);
-        return;
-    }
-
-    // Get text from JSON files
-    const textData = getAmudText(masechetName, dafNumber, side);
-
-    if (!textData || !textData.gemara_segments) {
+    if (!amud || !amud.gemara_segments) {
         console.log(`  ⚠️  No segments for ${dafNumber}${side}`);
         return;
     }
 
-    const segments = JSON.parse(textData.gemara_segments);
+    const segments = JSON.parse(amud.gemara_segments);
     console.log(`  📄 ${dafNumber}${side}: ${segments.length} segments`);
 
     if (segments.length < 6) {
@@ -157,7 +148,7 @@ async function main() {
 
     // Get first 10 amudim (pages 2a through 6b)
     const amudim = await query(
-        `SELECT a.id, a.daf_number, a.amud_side, m.name_english
+        `SELECT a.id, a.daf_number, a.amud_side
          FROM amudim a
          JOIN masechtot m ON a.masechet_id = m.id
          WHERE m.name_english = 'Berachos'
@@ -168,7 +159,7 @@ async function main() {
     console.log(`Found ${amudim.length} amudim to process\n`);
 
     for (const amud of amudim) {
-        await createSectionsForAmud(amud.id, amud.daf_number, amud.amud_side, amud.name_english);
+        await createSectionsForAmud(amud.id, amud.daf_number, amud.amud_side);
     }
 
     console.log('\n📊 Summary:');
