@@ -80,6 +80,8 @@ router.get('/:masechetIdentifier/:daf/:side', optionalAuth, async (req, res, nex
             amud.gemara_segments = textData.gemara_segments;
             amud.rashi_text = textData.rashi_text;
             amud.tosfos_text = textData.tosfos_text;
+            amud.rashi_segments = textData.rashi_segments;
+            amud.tosfos_segments = textData.tosfos_segments;
         }
 
         const sections = await query(`

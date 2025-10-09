@@ -121,12 +121,15 @@ npm run db:seed        # Add sample data and admin user (admin/admin123)
 
 ### CRITICAL: Text Loading Architecture
 
-**DO NOT create import scripts that split JSON segments in half!** The JSON files contain ALL text for a complete daf (both sides 'a' and 'b' together).
+**Sefaria JSON Structure**: The JSON files use sequential numbering where each key represents ONE amud side, not a full daf.
 
-- Both 2a and 2b should receive ALL segments from daf "2"
-- Sections (with start_segment/end_segment indices) determine what displays on each side
-- The `textService.js` returns complete daf text - never split it!
-- Previous import scripts that used midpoint splitting LOST DATA and should not be used
+- JSON key "2" = physical daf 2a
+- JSON key "3" = physical daf 2b
+- JSON key "4" = physical daf 3a
+- Formula: `sefariaKey = (dafNumber - 2) * 2 + 2 + (amudSide === 'b' ? 1 : 0)`
+- The `textService.js` converts physical daf+side to Sefaria key
+- Sections (with start_segment/end_segment indices) determine what displays for each section
+- **DO NOT** split daf segments in half - each Sefaria key already represents one amud side!
 
 ## Sefaria API Integration
 

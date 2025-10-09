@@ -17,8 +17,18 @@
           <div v-else class="nav-spacer"></div>
 
           <div class="amud-title">
-            <h1>{{ amud.name_english }} {{ amud.daf_number }}{{ amud.amud_side }}</h1>
-            <h2 class="hebrew">{{ amud.name_hebrew }} {{ amud.daf_number }}{{ amud.amud_side === 'a' ? '.' : ':' }}</h2>
+            <h1>
+              <router-link :to="`/masechet/${route.params.masechetName}`" class="masechet-link">
+                {{ amud.name_english }}
+              </router-link>
+              {{ amud.daf_number }}{{ amud.amud_side }}
+            </h1>
+            <h2 class="hebrew">
+              <router-link :to="`/masechet/${route.params.masechetName}`" class="masechet-link hebrew-link">
+                {{ amud.name_hebrew }}
+              </router-link>
+              {{ amud.daf_number }}{{ amud.amud_side === 'a' ? '.' : ':' }}
+            </h2>
           </div>
 
           <button
@@ -53,39 +63,39 @@
             </div>
 
             <!-- Segment Rows - swap left/right columns based on amud side -->
-            <div v-if="amud.gemara_segments && amud.gemara_segments.length > 0" class="segments-grid">
+            <div v-if="visibleSegments.length > 0" class="segments-grid">
               <div
-                v-for="(segment, index) in amud.gemara_segments"
-                :key="`row-${index}`"
+                v-for="segmentData in visibleSegments"
+                :key="`row-${segmentData.index}`"
                 class="segment-row"
               >
                 <!-- Left Cell: Tosafot on 'a' pages, Rashi on 'b' pages -->
                 <div v-if="amud.amud_side === 'a'" class="tosfos-cell commentary-cell">
                   <!-- Show button if commentary exists (visible on hover) -->
                   <button
-                    v-if="getTosfosForSegment(index) && !segmentsWithTosfos.has(index)"
+                    v-if="getTosfosForSegment(segmentData.index) && !segmentsWithTosfos.has(segmentData.index)"
                     class="commentary-show-btn tosfos-show-btn"
-                    :class="getSectionForSegment(index) ? `section-${getSectionForSegment(index).section_number}` : ''"
-                    @click="toggleTosfosForSegment(index)"
+                    :class="getSectionForSegment(segmentData.index) ? `section-${getSectionForSegment(segmentData.index).section_number}` : ''"
+                    @click="toggleTosfosForSegment(segmentData.index)"
                   >
                     תוס'
                   </button>
 
                   <!-- Show commentary text if toggled on -->
                   <div
-                    v-if="segmentsWithTosfos.has(index) && getTosfosForSegment(index)"
+                    v-if="segmentsWithTosfos.has(segmentData.index) && getTosfosForSegment(segmentData.index)"
                     class="commentary-block tosfos-block"
                   >
                     <button
                       class="commentary-hide-btn"
-                      @click="toggleTosfosForSegment(index)"
+                      @click="toggleTosfosForSegment(segmentData.index)"
                       title="Hide Tosafot"
                     >
                       ✕
                     </button>
                     <div
-                      v-for="(tosfosText, tosfosIdx) in getTosfosForSegment(index)"
-                      :key="`tosfos-${index}-${tosfosIdx}`"
+                      v-for="(tosfosText, tosfosIdx) in getTosfosForSegment(segmentData.index)"
+                      :key="`tosfos-${segmentData.index}-${tosfosIdx}`"
                       class="commentary-text hebrew"
                       v-html="tosfosText"
                     ></div>
@@ -94,29 +104,29 @@
                 <div v-else class="rashi-cell commentary-cell">
                   <!-- Show button if commentary exists (visible on hover) -->
                   <button
-                    v-if="getRashiForSegment(index) && !segmentsWithRashi.has(index)"
+                    v-if="getRashiForSegment(segmentData.index) && !segmentsWithRashi.has(segmentData.index)"
                     class="commentary-show-btn rashi-show-btn"
-                    :class="getSectionForSegment(index) ? `section-${getSectionForSegment(index).section_number}` : ''"
-                    @click="toggleRashiForSegment(index)"
+                    :class="getSectionForSegment(segmentData.index) ? `section-${getSectionForSegment(segmentData.index).section_number}` : ''"
+                    @click="toggleRashiForSegment(segmentData.index)"
                   >
                     רש"י
                   </button>
 
                   <!-- Show commentary text if toggled on -->
                   <div
-                    v-if="segmentsWithRashi.has(index) && getRashiForSegment(index)"
+                    v-if="segmentsWithRashi.has(segmentData.index) && getRashiForSegment(segmentData.index)"
                     class="commentary-block rashi-block"
                   >
                     <button
                       class="commentary-hide-btn"
-                      @click="toggleRashiForSegment(index)"
+                      @click="toggleRashiForSegment(segmentData.index)"
                       title="Hide Rashi"
                     >
                       ✕
                     </button>
                     <div
-                      v-for="(rashiText, rashiIdx) in getRashiForSegment(index)"
-                      :key="`rashi-${index}-${rashiIdx}`"
+                      v-for="(rashiText, rashiIdx) in getRashiForSegment(segmentData.index)"
+                      :key="`rashi-${segmentData.index}-${rashiIdx}`"
                       class="commentary-text hebrew"
                       v-html="rashiText"
                     ></div>
@@ -126,43 +136,43 @@
                 <!-- Gemara Cell (always in center) -->
                 <div
                   class="gemara-cell segment gemara-segment"
-                  :class="getSegmentClasses(index)"
-                  @click="onSegmentClick(index)"
+                  :class="getSegmentClasses(segmentData.index)"
+                  @click="onSegmentClick(segmentData.index)"
                 >
-                  <div v-if="isSegmentStart(index)" class="section-header">
-                    <span class="section-number">{{ getSectionForSegment(index)?.section_number }}</span>
-                    <span class="section-name">{{ getSectionForSegment(index)?.name }}</span>
+                  <div v-if="isSegmentStart(segmentData.index)" class="section-header">
+                    <span class="section-number">{{ getSectionForSegment(segmentData.index)?.section_number }}</span>
+                    <span class="section-name">{{ getSectionForSegment(segmentData.index)?.name }}</span>
                   </div>
-                  <div class="segment-text hebrew" v-html="segment"></div>
+                  <div class="segment-text hebrew" v-html="segmentData.segment"></div>
                 </div>
 
                 <!-- Right Cell: Rashi on 'a' pages, Tosafot on 'b' pages -->
                 <div v-if="amud.amud_side === 'a'" class="rashi-cell commentary-cell">
                   <!-- Show button if commentary exists (visible on hover) -->
                   <button
-                    v-if="getRashiForSegment(index) && !segmentsWithRashi.has(index)"
+                    v-if="getRashiForSegment(segmentData.index) && !segmentsWithRashi.has(segmentData.index)"
                     class="commentary-show-btn rashi-show-btn"
-                    :class="getSectionForSegment(index) ? `section-${getSectionForSegment(index).section_number}` : ''"
-                    @click="toggleRashiForSegment(index)"
+                    :class="getSectionForSegment(segmentData.index) ? `section-${getSectionForSegment(segmentData.index).section_number}` : ''"
+                    @click="toggleRashiForSegment(segmentData.index)"
                   >
                     רש"י
                   </button>
 
                   <!-- Show commentary text if toggled on -->
                   <div
-                    v-if="segmentsWithRashi.has(index) && getRashiForSegment(index)"
+                    v-if="segmentsWithRashi.has(segmentData.index) && getRashiForSegment(segmentData.index)"
                     class="commentary-block rashi-block"
                   >
                     <button
                       class="commentary-hide-btn"
-                      @click="toggleRashiForSegment(index)"
+                      @click="toggleRashiForSegment(segmentData.index)"
                       title="Hide Rashi"
                     >
                       ✕
                     </button>
                     <div
-                      v-for="(rashiText, rashiIdx) in getRashiForSegment(index)"
-                      :key="`rashi-${index}-${rashiIdx}`"
+                      v-for="(rashiText, rashiIdx) in getRashiForSegment(segmentData.index)"
+                      :key="`rashi-${segmentData.index}-${rashiIdx}`"
                       class="commentary-text hebrew"
                       v-html="rashiText"
                     ></div>
@@ -171,29 +181,29 @@
                 <div v-else class="tosfos-cell commentary-cell">
                   <!-- Show button if commentary exists (visible on hover) -->
                   <button
-                    v-if="getTosfosForSegment(index) && !segmentsWithTosfos.has(index)"
+                    v-if="getTosfosForSegment(segmentData.index) && !segmentsWithTosfos.has(segmentData.index)"
                     class="commentary-show-btn tosfos-show-btn"
-                    :class="getSectionForSegment(index) ? `section-${getSectionForSegment(index).section_number}` : ''"
-                    @click="toggleTosfosForSegment(index)"
+                    :class="getSectionForSegment(segmentData.index) ? `section-${getSectionForSegment(segmentData.index).section_number}` : ''"
+                    @click="toggleTosfosForSegment(segmentData.index)"
                   >
                     תוס'
                   </button>
 
                   <!-- Show commentary text if toggled on -->
                   <div
-                    v-if="segmentsWithTosfos.has(index) && getTosfosForSegment(index)"
+                    v-if="segmentsWithTosfos.has(segmentData.index) && getTosfosForSegment(segmentData.index)"
                     class="commentary-block tosfos-block"
                   >
                     <button
                       class="commentary-hide-btn"
-                      @click="toggleTosfosForSegment(index)"
+                      @click="toggleTosfosForSegment(segmentData.index)"
                       title="Hide Tosafot"
                     >
                       ✕
                     </button>
                     <div
-                      v-for="(tosfosText, tosfosIdx) in getTosfosForSegment(index)"
-                      :key="`tosfos-${index}-${tosfosIdx}`"
+                      v-for="(tosfosText, tosfosIdx) in getTosfosForSegment(segmentData.index)"
+                      :key="`tosfos-${segmentData.index}-${tosfosIdx}`"
                       class="commentary-text hebrew"
                       v-html="tosfosText"
                     ></div>
@@ -238,7 +248,24 @@ export default {
 
     const isAuthenticated = computed(() => authStore.isAuthenticated);
     const isEditor = computed(() => authStore.user?.role === 'editor' || authStore.user?.role === 'admin');
-    
+
+    // Filter segments to only show those included in this amud's sections
+    const visibleSegments = computed(() => {
+      if (!amud.value?.gemara_segments || !amud.value?.sections || amud.value.sections.length === 0) {
+        // If no sections defined, show all segments (fallback)
+        return (amud.value?.gemara_segments || []).map((segment, index) => ({ segment, index }));
+      }
+
+      // Get min and max segment indices from sections
+      const minSegment = Math.min(...amud.value.sections.map(s => s.start_segment));
+      const maxSegment = Math.max(...amud.value.sections.map(s => s.end_segment));
+
+      // Filter to only include segments within the section range
+      return amud.value.gemara_segments
+        .map((segment, index) => ({ segment, index }))
+        .filter(({ index }) => index >= minSegment && index <= maxSegment);
+    });
+
     const fetchAmud = async () => {
       try {
         loading.value = true;
@@ -489,9 +516,11 @@ export default {
       amud,
       loading,
       error,
+      route,
       segmentsWithRashi,
       segmentsWithTosfos,
       activeSection,
+      visibleSegments,
       isAuthenticated,
       isEditor,
       isCompleted,
@@ -549,6 +578,22 @@ export default {
   color: var(--secondary-color);
   font-size: 1.5rem;
   margin: 0;
+}
+
+.masechet-link {
+  color: inherit;
+  text-decoration: none;
+  border-bottom: 2px solid transparent;
+  transition: all 0.2s ease;
+  cursor: pointer;
+}
+
+.masechet-link:hover {
+  border-bottom-color: var(--primary-color);
+}
+
+.hebrew-link:hover {
+  border-bottom-color: var(--secondary-color);
 }
 
 .nav-btn {

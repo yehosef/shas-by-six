@@ -24,8 +24,7 @@
             :key="masechet.id"
             class="masechet-card"
             :class="{
-              'has-progress': masechet.progress_percentage > 0,
-              'missing-sections': masechet.missing_sections
+              'has-progress': masechet.progress_percentage > 0
             }"
             @click="goToMasechet(masechet.name_english)"
           >
@@ -34,7 +33,6 @@
 
             <div class="masechet-info">
               <span class="amudim-count">{{ masechet.total_amudim }} amudim</span>
-              <span v-if="masechet.missing_sections" class="missing-indicator" title="Missing section definitions">⚠️</span>
             </div>
 
             <div v-if="isAuthenticated && masechet.progress_percentage !== undefined" class="progress-section">
@@ -106,10 +104,9 @@ export default {
         loading.value = true;
         const response = await axios.get('/api/masechtot');
 
-        // Process masechtot to add missing sections indicator
+        // Process masechtot
         masechtot.value = response.data.map(masechet => ({
           ...masechet,
-          missing_sections: (masechet.sections_count || 0) < 6,
           progress_percentage: masechet.progress_percentage || 0
         }));
       } catch (err) {
@@ -231,11 +228,6 @@ export default {
   border-left: 4px solid var(--success-color);
 }
 
-.masechet-card.missing-sections {
-  border-left: 4px solid #ff9800;
-  background-color: #fff8e1;
-}
-
 .masechet-name-english {
   font-size: 1.3rem;
   color: var(--primary-color);
@@ -262,16 +254,6 @@ export default {
 
 .amudim-count {
   font-weight: 500;
-}
-
-.missing-indicator {
-  font-size: 1.2rem;
-  animation: pulse 2s infinite;
-}
-
-@keyframes pulse {
-  0%, 100% { opacity: 1; }
-  50% { opacity: 0.5; }
 }
 
 .progress-section {

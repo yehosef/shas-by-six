@@ -68,21 +68,53 @@ export function getAmudText(jsonFilename, dafNumber, amudSide) {
         return null;
     }
 
-    const pageContent = gemaraData.text?.[dafNumber];
+    // Convert physical daf+side to Sefaria JSON key
+    // Sefaria uses sequential numbering: 2=2a, 3=2b, 4=3a, 5=3b, etc.
+    const sefariaKey = String((dafNumber - 2) * 2 + 2 + (amudSide === 'b' ? 1 : 0));
+
+    const pageContent = gemaraData.text?.[sefariaKey];
     if (!pageContent) {
         return null;
     }
 
-    // Return ALL segments for the daf - sections determine what shows on each side
+    // Each Sefaria key contains segments for ONE amud side
     const gemaraSegments = Object.values(pageContent);
     const gemaraText = gemaraSegments.join('\n');
-    const rashiText = rashiData?.text?.[dafNumber] ? processPageText(rashiData.text[dafNumber]) : null;
-    const tosfosText = tosfosData?.text?.[dafNumber] ? processPageText(tosfosData.text[dafNumber]) : null;
+    const rashiText = rashiData?.text?.[sefariaKey] ? processPageText(rashiData.text[sefariaKey]) : null;
+    const tosfosText = tosfosData?.text?.[sefariaKey] ? processPageText(tosfosData.text[sefariaKey]) : null;
+
+    // Build rashi_segments and tosfos_segments as objects keyed by segment index
+    const rashiSegments = {};
+    const tosfosSegments = {};
+
+    if (rashiData?.text?.[sefariaKey]) {
+        const rashiPage = rashiData.text[sefariaKey];
+        for (const segmentIndex of Object.keys(rashiPage)) {
+            const commentaries = rashiPage[segmentIndex];
+            if (commentaries && typeof commentaries === 'object') {
+                // Convert the commentary object to an array
+                rashiSegments[segmentIndex] = Object.values(commentaries);
+            }
+        }
+    }
+
+    if (tosfosData?.text?.[sefariaKey]) {
+        const tosfosPage = tosfosData.text[sefariaKey];
+        for (const segmentIndex of Object.keys(tosfosPage)) {
+            const commentaries = tosfosPage[segmentIndex];
+            if (commentaries && typeof commentaries === 'object') {
+                // Convert the commentary object to an array
+                tosfosSegments[segmentIndex] = Object.values(commentaries);
+            }
+        }
+    }
 
     return {
         gemara_text: gemaraText,
         gemara_segments: gemaraSegments,
         rashi_text: rashiText,
-        tosfos_text: tosfosText
+        tosfos_text: tosfosText,
+        rashi_segments: rashiSegments,
+        tosfos_segments: tosfosSegments
     };
 }
