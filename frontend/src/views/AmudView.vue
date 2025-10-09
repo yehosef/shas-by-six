@@ -141,7 +141,10 @@
                 >
                   <div v-if="isSegmentStart(segmentData.index)" class="section-header">
                     <span class="section-number">{{ getSectionForSegment(segmentData.index)?.section_number }}</span>
-                    <span class="section-name">{{ getSectionForSegment(segmentData.index)?.name }}</span>
+                    <div class="section-info">
+                      <span class="section-name">{{ getSectionForSegment(segmentData.index)?.name }}</span>
+                      <span v-if="getSectionForSegment(segmentData.index)?.description" class="section-description">{{ getSectionForSegment(segmentData.index)?.description }}</span>
+                    </div>
                   </div>
                   <div class="segment-text hebrew" v-html="segmentData.segment"></div>
                 </div>
@@ -1035,7 +1038,7 @@ export default {
 
 .section-header {
   display: flex;
-  align-items: center;
+  align-items: flex-start;
   gap: 0.5rem;
   margin-bottom: 0.5rem;
   padding-bottom: 0.5rem;
@@ -1054,11 +1057,26 @@ export default {
   border-radius: 50%;
   font-size: 0.875rem;
   font-weight: bold;
+  flex-shrink: 0;
+}
+
+.section-info {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
 }
 
 .section-name {
   color: var(--primary-color);
   font-size: 1.1rem;
+  font-weight: bold;
+}
+
+.section-description {
+  color: #666;
+  font-size: 0.9rem;
+  font-weight: normal;
+  line-height: 1.3;
 }
 
 .segment-text {
