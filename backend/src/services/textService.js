@@ -73,22 +73,11 @@ export function getAmudText(jsonFilename, dafNumber, amudSide) {
         return null;
     }
 
-    const segments = Object.values(pageContent);
-    const midpoint = Math.floor(segments.length / 2);
-
-    let gemaraSegments, gemaraText, rashiText, tosfosText;
-
-    if (amudSide === 'a') {
-        gemaraSegments = segments.slice(0, midpoint);
-        gemaraText = gemaraSegments.join('\n');
-        rashiText = rashiData?.text?.[dafNumber] ? processPageText(rashiData.text[dafNumber]) : null;
-        tosfosText = tosfosData?.text?.[dafNumber] ? processPageText(tosfosData.text[dafNumber]) : null;
-    } else {
-        gemaraSegments = segments.slice(midpoint);
-        gemaraText = gemaraSegments.join('\n');
-        rashiText = rashiData?.text?.[dafNumber] ? processPageText(rashiData.text[dafNumber]) : null;
-        tosfosText = tosfosData?.text?.[dafNumber] ? processPageText(tosfosData.text[dafNumber]) : null;
-    }
+    // Return ALL segments for the daf - sections determine what shows on each side
+    const gemaraSegments = Object.values(pageContent);
+    const gemaraText = gemaraSegments.join('\n');
+    const rashiText = rashiData?.text?.[dafNumber] ? processPageText(rashiData.text[dafNumber]) : null;
+    const tosfosText = tosfosData?.text?.[dafNumber] ? processPageText(tosfosData.text[dafNumber]) : null;
 
     return {
         gemara_text: gemaraText,

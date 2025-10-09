@@ -113,11 +113,20 @@ npm run db:seed        # Add sample data and admin user (admin/admin123)
 
 ## Database Management Notes
 
-- Database file: `backend/db/shas_by_six.db` (~100MB when populated)
+- Database file: `backend/db/shas_by_six.db` (~920KB, committed to repo)
 - Schema: `backend/db/schema.sql` with foreign key constraints
 - Seed data includes all 38 standard masechtot
-- Import scripts handle JSON data files for text content
+- **Text is NOT stored in database** - served dynamically from JSON files via `textService.js`
 - Use `npm run db:init` carefully - it's destructive
+
+### CRITICAL: Text Loading Architecture
+
+**DO NOT create import scripts that split JSON segments in half!** The JSON files contain ALL text for a complete daf (both sides 'a' and 'b' together).
+
+- Both 2a and 2b should receive ALL segments from daf "2"
+- Sections (with start_segment/end_segment indices) determine what displays on each side
+- The `textService.js` returns complete daf text - never split it!
+- Previous import scripts that used midpoint splitting LOST DATA and should not be used
 
 ## Sefaria API Integration
 
