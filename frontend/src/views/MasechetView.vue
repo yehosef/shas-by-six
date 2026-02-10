@@ -66,6 +66,7 @@
 import { ref, onMounted, computed } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
+import { useProgressStore } from '../stores/progress';
 import axios from 'axios';
 
 export default {
@@ -74,10 +75,10 @@ export default {
     const route = useRoute();
     const router = useRouter();
     const authStore = useAuthStore();
+    const progressStore = useProgressStore();
     const masechet = ref(null);
     const loading = ref(true);
     const error = ref(null);
-    const completedSections = ref(new Set());
 
     const isEditor = computed(() => authStore.user?.role === 'editor' || authStore.user?.role === 'admin');
 
@@ -93,18 +94,8 @@ export default {
         const response = await axios.get(`/api/masechtot/${name}`);
         masechet.value = response.data;
 
-        // Fetch progress for authenticated users
         if (authStore.isAuthenticated) {
-          try {
-            const progressResponse = await axios.get(`/api/progress/masechet/${masechet.value.id}`);
-            progressResponse.data.forEach(p => {
-              if (p.completed) {
-                completedSections.value.add(p.section_id);
-              }
-            });
-          } catch (progressErr) {
-            console.warn('Could not load progress:', progressErr);
-          }
+          await progressStore.fetchProgressForMasechet(masechet.value.id);
         }
       } catch (err) {
         error.value = err.response?.data?.message || 'Failed to load masechet';
@@ -127,7 +118,7 @@ export default {
     };
 
     const isCompleted = (sectionId) => {
-      return sectionId && completedSections.value.has(sectionId);
+      return sectionId && progressStore.isCompleted(sectionId);
     };
 
     const goToAmud = (amud) => {

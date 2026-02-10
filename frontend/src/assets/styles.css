@@ -735,10 +735,7 @@ p {
     padding: 0 var(--space-md);
   }
 
-  .nav-menu {
-    flex-direction: column;
-    gap: var(--space-xs);
-  }
+  /* nav-menu mobile layout handled by App.vue hamburger */
 
   .nav-brand {
     font-size: 1.5rem;

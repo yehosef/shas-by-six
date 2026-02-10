@@ -145,6 +145,15 @@
                       <span class="section-name">{{ getSectionForSegment(segmentData.index)?.name }}</span>
                       <span v-if="getSectionForSegment(segmentData.index)?.description" class="section-description">{{ getSectionForSegment(segmentData.index)?.description }}</span>
                     </div>
+                    <button
+                      v-if="isAuthenticated"
+                      class="progress-toggle-btn"
+                      :class="{ completed: isCompleted(getSectionForSegment(segmentData.index)?.id) }"
+                      @click.stop="toggleProgress(getSectionForSegment(segmentData.index)?.id)"
+                      :title="isCompleted(getSectionForSegment(segmentData.index)?.id) ? 'Mark incomplete' : 'Mark complete'"
+                    >
+                      {{ isCompleted(getSectionForSegment(segmentData.index)?.id) ? '✓' : '○' }}
+                    </button>
                   </div>
                   <div class="segment-text hebrew" v-html="segmentData.segment"></div>
                 </div>
@@ -232,7 +241,11 @@
 import { ref, onMounted, computed, watch } from 'vue';
 import { useRoute, useRouter } from 'vue-router';
 import { useAuthStore } from '../stores/auth';
+import { useProgressStore } from '../stores/progress';
+import DOMPurify from 'dompurify';
 import axios from 'axios';
+
+const sanitize = (html) => DOMPurify.sanitize(html);
 
 export default {
   name: 'AmudView',
@@ -240,13 +253,13 @@ export default {
     const route = useRoute();
     const router = useRouter();
     const authStore = useAuthStore();
+    const progressStore = useProgressStore();
 
     const amud = ref(null);
     const loading = ref(true);
     const error = ref(null);
     const segmentsWithRashi = ref(new Set());
     const segmentsWithTosfos = ref(new Set());
-    const completedSections = ref(new Set());
     const activeSection = ref(null);
 
     const isAuthenticated = computed(() => authStore.isAuthenticated);
@@ -275,14 +288,26 @@ export default {
         const { masechetName, daf, side } = route.params;
         const name = masechetName.replace(/_/g, ' ');
         const response = await axios.get(`/api/amudim/${name}/${daf}/${side}`);
-        amud.value = response.data;
-        
-        if (response.data.userProgress) {
-          response.data.userProgress.forEach(p => {
-            if (p.completed) {
-              completedSections.value.add(p.section_id);
-            }
-          });
+        const data = response.data;
+
+        // Sanitize HTML content from Sefaria
+        if (data.gemara_segments) {
+          data.gemara_segments = data.gemara_segments.map(s => sanitize(s));
+        }
+        if (data.rashi_segments) {
+          for (const key of Object.keys(data.rashi_segments)) {
+            data.rashi_segments[key] = data.rashi_segments[key].map(s => sanitize(s));
+          }
+        }
+        if (data.tosfos_segments) {
+          for (const key of Object.keys(data.tosfos_segments)) {
+            data.tosfos_segments[key] = data.tosfos_segments[key].map(s => sanitize(s));
+          }
+        }
+        amud.value = data;
+
+        if (data.userProgress) {
+          progressStore.fetchProgressForAmud(data.sections, data.userProgress);
         }
       } catch (err) {
         error.value = err.response?.data?.message || 'Failed to load amud';
@@ -292,17 +317,12 @@ export default {
     };
     
     const isCompleted = (sectionId) => {
-      return completedSections.value.has(sectionId);
+      return progressStore.isCompleted(sectionId);
     };
-    
+
     const toggleProgress = async (sectionId) => {
       try {
-        const response = await axios.post(`/api/progress/section/${sectionId}/toggle`);
-        if (response.data.completed) {
-          completedSections.value.add(sectionId);
-        } else {
-          completedSections.value.delete(sectionId);
-        }
+        await progressStore.toggleProgress(sectionId);
       } catch (err) {
         console.error('Failed to update progress:', err);
       }
@@ -508,7 +528,6 @@ export default {
         segmentsWithRashi.value = new Set();
         segmentsWithTosfos.value = new Set();
         activeSection.value = null;
-        completedSections.value = new Set();
 
         // Fetch new amud data
         fetchAmud();
@@ -780,62 +799,6 @@ export default {
   position: relative;
 }
 
-.highlighted-text {
-  position: relative;
-}
-
-.section-overlay {
-  position: absolute;
-  background: rgba(255, 152, 0, 0.1);
-  border-left: 4px solid #ff9800;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  z-index: 2;
-}
-
-.section-overlay:hover {
-  background: rgba(255, 152, 0, 0.2);
-}
-
-.section-overlay.completed {
-  background: rgba(76, 175, 80, 0.1);
-  border-left-color: #4caf50;
-}
-
-.section-overlay.completed:hover {
-  background: rgba(76, 175, 80, 0.2);
-}
-
-.section-overlay.active {
-  background: rgba(25, 118, 210, 0.2);
-  border-left-color: var(--primary-color);
-  box-shadow: inset 0 0 0 2px var(--primary-color);
-}
-
-.overlay-label {
-  position: absolute;
-  top: 0.25rem;
-  left: 0.25rem;
-  background: #ff9800;
-  color: white;
-  padding: 0.125rem 0.375rem;
-  border-radius: 3px;
-  font-size: 0.75rem;
-  font-weight: bold;
-}
-
-.section-overlay.completed .overlay-label {
-  background: #4caf50;
-}
-
-.section-overlay.active .overlay-label {
-  background: var(--primary-color);
-}
-
-.commentary-section {
-  border-top: 2px solid var(--border-color);
-  padding-top: 1.5rem;
-}
 
 .hebrew {
   font-family: 'Times New Roman', serif;
@@ -1079,6 +1042,41 @@ export default {
   line-height: 1.3;
 }
 
+.progress-toggle-btn {
+  margin-right: auto;
+  margin-left: 0.5rem;
+  flex-shrink: 0;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 2px solid #ccc;
+  background: white;
+  cursor: pointer;
+  font-size: 1rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  color: #999;
+}
+
+.progress-toggle-btn:hover {
+  border-color: #4caf50;
+  color: #4caf50;
+  transform: scale(1.1);
+}
+
+.progress-toggle-btn.completed {
+  background: #4caf50;
+  border-color: #4caf50;
+  color: white;
+}
+
+.progress-toggle-btn.completed:hover {
+  background: #e53935;
+  border-color: #e53935;
+}
+
 .segment-text {
   line-height: 1.8;
   font-size: 1.32rem;
@@ -1145,34 +1143,12 @@ export default {
 }
 
 /* Responsive Design */
-@media (max-width: 1024px) {
-  .integrated-layout {
-    grid-template-columns: 300px 1fr;
-    gap: 1rem;
-  }
-
-  .sections-panel {
-    max-height: 600px;
-  }
-}
-
 @media (max-width: 768px) {
   .amud-view {
     padding: 0.5rem;
   }
 
-  .integrated-layout {
-    grid-template-columns: 1fr;
-    gap: 1rem;
-  }
-
-  .sections-panel {
-    max-height: 400px;
-    order: 2;
-  }
-
   .text-panel {
-    order: 1;
     min-height: 500px;
   }
 
@@ -1192,44 +1168,40 @@ export default {
     padding: 1rem;
   }
 
-  /* Stack columns vertically on mobile */
-  .three-column-layout {
-    grid-template-columns: 1fr !important;
-    gap: 1rem;
+  .amud-navigation {
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+    text-align: center;
   }
 
-  /* On mobile, show commentaries inline beneath each segment */
-  .commentary-column {
+  .nav-prev, .nav-next {
+    justify-self: center;
+  }
+
+  /* Hide commentary columns on mobile */
+  .segment-row {
+    grid-template-columns: 1fr;
+  }
+
+  .commentary-cell {
+    display: none;
+  }
+
+  .column-headers {
     display: none;
   }
 }
 
 @media (max-width: 480px) {
-  .section-summary {
-    padding: 0.75rem;
-    gap: 0.75rem;
-  }
-
   .section-number {
     width: 24px;
     height: 24px;
     font-size: 0.8rem;
   }
 
-  .progress-btn {
+  .progress-toggle-btn {
     width: 28px;
     height: 28px;
-    font-size: 0.875rem;
-  }
-
-  .view-options {
-    flex-direction: column;
-    gap: 0.25rem;
-  }
-
-  .option-btn {
-    padding: 0.375rem 0.75rem;
-    font-size: 0.8rem;
   }
 }
 </style>

@@ -9,7 +9,7 @@
     "dev": "nodemon src/index.js",
     "db:init": "node db/init.js",
     "db:seed": "node db/seed.js",
-    "import:data": "node scripts/import-json-data.js"
+    "import:data": "node scripts/populate-amudim.js"
   },
   "dependencies": {
     "express": "^4.19.2",

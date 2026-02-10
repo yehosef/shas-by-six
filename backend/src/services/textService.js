@@ -7,16 +7,26 @@ const __dirname = path.dirname(__filename);
 
 const DATA_PATH = path.resolve(__dirname, '../../data/talmud-json');
 
-// In-memory cache for loaded JSON files
+// In-memory LRU cache for loaded JSON files (max 30 files to bound memory)
+const MAX_CACHE_SIZE = 30;
 const cache = new Map();
 
 function loadJsonFile(filePath) {
     if (cache.has(filePath)) {
-        return cache.get(filePath);
+        // Move to end (most recently used)
+        const data = cache.get(filePath);
+        cache.delete(filePath);
+        cache.set(filePath, data);
+        return data;
     }
 
     try {
         const data = JSON.parse(fs.readFileSync(filePath, 'utf8'));
+        // Evict oldest entry if at capacity
+        if (cache.size >= MAX_CACHE_SIZE) {
+            const oldest = cache.keys().next().value;
+            cache.delete(oldest);
+        }
         cache.set(filePath, data);
         return data;
     } catch (error) {
@@ -68,8 +78,8 @@ export function getAmudText(jsonFilename, dafNumber, amudSide) {
         return null;
     }
 
-    // Convert physical daf+side to Sefaria JSON key
-    // Sefaria uses sequential numbering: 2=2a, 3=2b, 4=3a, 5=3b, etc.
+    // Convert physical daf+side to Sefaria JSON key.
+    // All tractates use physical daf model: daf 2a = key 2, daf 2b = key 3, daf 3a = key 4, etc.
     const sefariaKey = String((dafNumber - 2) * 2 + 2 + (amudSide === 'b' ? 1 : 0));
 
     const pageContent = gemaraData.text?.[sefariaKey];

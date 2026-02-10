@@ -17,10 +17,10 @@
     "db:seed": "cd backend && npm run db:seed",
     "import:data": "cd backend && npm run import:data"
   },
+  "engines": {
+    "node": ">=18"
+  },
   "devDependencies": {
     "concurrently": "^8.2.2"
-  },
-  "dependencies": {
-    "puppeteer": "^24.18.0"
   }
 }

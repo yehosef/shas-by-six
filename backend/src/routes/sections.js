@@ -15,19 +15,21 @@ router.get('/amud/:amudId', optionalAuth, async (req, res, next) => {
             ORDER BY s.section_number
         `, [req.params.amudId]);
 
-        // For each section, add completed status if user is authenticated
+        // Add completed status - single JOIN query instead of N+1
         if (req.user) {
-            const sectionsWithProgress = await Promise.all(sections.map(async (section) => {
-                const progress = await get(
-                    'SELECT completed FROM user_progress WHERE user_id = ? AND section_id = ?',
-                    [req.user.id, section.id]
-                );
-                return {
-                    ...section,
-                    completed: progress ? progress.completed : false
-                };
-            }));
-            res.json(sectionsWithProgress);
+            const sectionIds = sections.map(s => s.id);
+            const progressRows = sectionIds.length > 0
+                ? await query(
+                    `SELECT section_id, completed FROM user_progress
+                     WHERE user_id = ? AND section_id IN (${sectionIds.map(() => '?').join(',')})`,
+                    [req.user.id, ...sectionIds]
+                )
+                : [];
+            const progressMap = new Map(progressRows.map(p => [p.section_id, p.completed]));
+            res.json(sections.map(section => ({
+                ...section,
+                completed: progressMap.get(section.id) || false
+            })));
         } else {
             res.json(sections.map(section => ({ ...section, completed: false })));
         }

@@ -315,10 +315,4 @@ export default {
   }
 }
 
-/* CSS Variables - should be defined in main styles */
-:root {
-  --text-bg: #fafafa;
-  --hover-bg: #e9ecef;
-  --primary-light: #e3f2fd;
-}
 </style>

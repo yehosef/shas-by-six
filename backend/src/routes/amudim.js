@@ -44,6 +44,19 @@ router.get('/masechet/:masechetIdentifier', optionalAuth, async (req, res, next)
 router.get('/:masechetIdentifier/:daf/:side', optionalAuth, async (req, res, next) => {
     try {
         const { masechetIdentifier, daf, side } = req.params;
+
+        // Validate daf and side params
+        if (!/^\d+$/.test(daf)) {
+            const error = new Error('Invalid daf number');
+            error.type = 'validation';
+            throw error;
+        }
+        if (side !== 'a' && side !== 'b') {
+            const error = new Error('Side must be "a" or "b"');
+            error.type = 'validation';
+            throw error;
+        }
+
         const isNumeric = /^\d+$/.test(masechetIdentifier);
         // Convert underscores to spaces for name-based lookups
         const lookupValue = isNumeric ? masechetIdentifier : masechetIdentifier.replace(/_/g, ' ');

@@ -70,31 +70,26 @@ async function populateAmudim(fileBaseName, masechetName) {
     }
 
     const gemaraData = JSON.parse(fs.readFileSync(gemaraPath, 'utf8'));
+    const sefariaKeys = Object.keys(gemaraData.text || {}).map(Number).sort((a, b) => a - b);
     let amudCount = 0;
 
-    for (const pageNum of Object.keys(gemaraData.text || {})) {
-        const dafNumber = parseInt(pageNum);
+    // Each Sefaria key represents ONE amud side.
+    // Convert to physical daf model: key 2 = daf 2a, key 3 = daf 2b, key 4 = daf 3a, etc.
+    // Formula: daf = Math.floor((key - 2) / 2) + 2, side = (key % 2 === 0) ? 'a' : 'b'
+    for (const sefariaKey of sefariaKeys) {
+        const dafNumber = Math.floor((sefariaKey - 2) / 2) + 2;
+        const amudSide = (sefariaKey % 2 === 0) ? 'a' : 'b';
 
-        // Create amud 'a'
         await run(
             `INSERT OR REPLACE INTO amudim
             (masechet_id, daf_number, amud_side, updated_at)
-            VALUES (?, ?, 'a', CURRENT_TIMESTAMP)`,
-            [masechet.id, dafNumber]
-        );
-        amudCount++;
-
-        // Create amud 'b'
-        await run(
-            `INSERT OR REPLACE INTO amudim
-            (masechet_id, daf_number, amud_side, updated_at)
-            VALUES (?, ?, 'b', CURRENT_TIMESTAMP)`,
-            [masechet.id, dafNumber]
+            VALUES (?, ?, ?, CURRENT_TIMESTAMP)`,
+            [masechet.id, dafNumber, amudSide]
         );
         amudCount++;
     }
 
-    console.log(`  ✅ Created ${amudCount} amudim for ${masechetName}`);
+    console.log(`  ✅ Created ${amudCount} amudim for ${masechetName} (${sefariaKeys.length} Sefaria keys)`);
     return amudCount;
 }
 

@@ -1,7 +1,7 @@
 import express from 'express';
 import sefariaService from '../services/sefariaService.js';
-import { optionalAuth, authorize, authenticate } from '../middleware/auth.js';
-import { run, get } from '../config/database.js';
+import { optionalAuth } from '../middleware/auth.js';
+import { get } from '../config/database.js';
 
 const router = express.Router();
 
@@ -32,68 +32,8 @@ router.get('/text/:masechet/:daf/:side', optionalAuth, async (req, res, next) =>
     }
 });
 
-router.post('/import/:masechetId', authenticate, authorize('admin'), async (req, res, next) => {
-    try {
-        const { masechetId } = req.params;
-        
-        const masechet = await get(
-            'SELECT * FROM masechtot WHERE id = ?',
-            [masechetId]
-        );
-        
-        if (!masechet) {
-            const error = new Error('Masechet not found');
-            error.type = 'notfound';
-            throw error;
-        }
-        
-        const indexData = await sefariaService.getMasechetIndex(masechet.name_english);
-        
-        let importedCount = 0;
-        
-        for (let daf = 2; daf <= masechet.total_amudim / 2 + 1; daf++) {
-            for (const side of ['a', 'b']) {
-                try {
-                    const content = await sefariaService.getAmudContent(
-                        masechet.name_english,
-                        daf,
-                        side
-                    );
-                    
-                    const gemaraText = Array.isArray(content.gemara.he) 
-                        ? content.gemara.he.join('\n') 
-                        : content.gemara.he;
-                    
-                    const rashiText = content.rashi && Array.isArray(content.rashi.he)
-                        ? content.rashi.he.join('\n')
-                        : content.rashi?.he || null;
-                    
-                    const tosfosText = content.tosfos && Array.isArray(content.tosfos.he)
-                        ? content.tosfos.he.join('\n')
-                        : content.tosfos?.he || null;
-                    
-                    await run(
-                        `INSERT OR REPLACE INTO amudim 
-                        (masechet_id, daf_number, amud_side, gemara_text, rashi_text, tosfos_text, updated_at)
-                        VALUES (?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)`,
-                        [masechetId, daf, side, gemaraText, rashiText, tosfosText]
-                    );
-                    
-                    importedCount++;
-                } catch (error) {
-                    console.error(`Failed to import ${masechet.name_english} ${daf}${side}:`, error.message);
-                }
-            }
-        }
-        
-        res.json({
-            message: `Imported ${importedCount} amudim for ${masechet.name_english}`,
-            masechet: masechet.name_english,
-            imported: importedCount
-        });
-    } catch (error) {
-        next(error);
-    }
-});
+// Note: Bulk import from Sefaria API is no longer needed.
+// Text is served from local JSON files via textService.js.
+// Use the populate-amudim.js script to create amud rows from JSON data.
 
 export default router;

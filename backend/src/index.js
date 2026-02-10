@@ -11,6 +11,7 @@ import amudimRoutes from './routes/amudim.js';
 import sectionsRoutes from './routes/sections.js';
 import progressRoutes from './routes/progress.js';
 import sefariaRoutes from './routes/sefaria.js';
+import adminRoutes from './routes/admin.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 dotenv.config();
@@ -23,7 +24,7 @@ const PORT = process.env.PORT || 3000;
 
 const limiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 100
+    max: 500
 });
 
 app.use(helmet());
@@ -31,12 +32,27 @@ app.use(cors());
 app.use(express.json());
 app.use(limiter);
 
+// Clean up expired sessions on startup and every hour
+import { run as dbRun, get as dbGet } from './config/database.js';
+const cleanupSessions = () => {
+    dbRun("DELETE FROM sessions WHERE expires_at < datetime('now')")
+        .catch(err => console.error('Session cleanup failed:', err.message));
+};
+cleanupSessions();
+setInterval(cleanupSessions, 60 * 60 * 1000);
+
+// Log DB health on startup
+dbGet('SELECT COUNT(*) as amudim FROM amudim')
+    .then(row => console.log(`DB loaded: ${row.amudim} amudim`))
+    .catch(err => console.error('DB health check failed:', err.message));
+
 app.use('/api/auth', authRoutes);
 app.use('/api/masechtot', masechetRoutes);
 app.use('/api/amudim', amudimRoutes);
 app.use('/api/sections', sectionsRoutes);
 app.use('/api/progress', progressRoutes);
 app.use('/api/sefaria', sefariaRoutes);
+app.use('/api/admin', adminRoutes);
 
 app.get('/api/health', (req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });
@@ -54,6 +70,16 @@ if (process.env.NODE_ENV === 'production') {
 }
 
 app.use(errorHandler);
+
+// Catch unhandled promise rejections
+process.on('unhandledRejection', (reason, promise) => {
+    console.error('Unhandled Rejection at:', promise, 'reason:', reason);
+});
+
+process.on('uncaughtException', (error) => {
+    console.error('Uncaught Exception:', error);
+    process.exit(1);
+});
 
 app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);

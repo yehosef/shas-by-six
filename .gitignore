@@ -12,3 +12,4 @@ build/
 *.swo
 *~
 frontend/dist/
+archive/legacy-php/project/node_modules/

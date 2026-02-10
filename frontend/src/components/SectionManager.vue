@@ -25,6 +25,7 @@
         <SectionForm
           v-for="sectionNumber in 6"
           :key="`${amud.id}-${sectionNumber}`"
+          :ref="el => setSectionFormRef(sectionNumber, el)"
           :section-number="sectionNumber"
           :section="getSectionByNumber(sectionNumber)"
           :amud-id="amud.id"
@@ -78,6 +79,7 @@
 
 <script>
 import { ref, computed, watch } from 'vue';
+import axios from 'axios';
 import SectionForm from './SectionForm.vue';
 
 export default {
@@ -96,6 +98,15 @@ export default {
     const dirtySections = ref(new Set());
     const messages = ref([]);
     const messageIdCounter = ref(0);
+    const sectionFormRefs = ref({});
+
+    const setSectionFormRef = (sectionNumber, el) => {
+      if (el) {
+        sectionFormRefs.value[sectionNumber] = el;
+      } else {
+        delete sectionFormRefs.value[sectionNumber];
+      }
+    };
     
     const existingSections = computed(() => 
       sections.value.filter(s => s && s.id)
@@ -205,9 +216,23 @@ export default {
     };
     
     const saveAllSections = async () => {
-      // This would trigger save on all dirty section forms
-      // For now, we'll show a message that this feature needs to be implemented
-      addMessage('Bulk save feature coming soon. Please save sections individually for now.', 'info');
+      let saved = 0;
+      let failed = 0;
+
+      for (const sectionNumber of dirtySections.value) {
+        const formRef = sectionFormRefs.value[sectionNumber];
+        if (formRef && formRef.isDirty && formRef.isValid) {
+          try {
+            await formRef.saveSection();
+            saved++;
+          } catch (err) {
+            failed++;
+          }
+        }
+      }
+
+      if (saved > 0) addMessage(`Saved ${saved} section(s)`, 'success');
+      if (failed > 0) addMessage(`Failed to save ${failed} section(s)`, 'error');
     };
     
     const resetAllSections = () => {
@@ -223,8 +248,23 @@ export default {
       if (!confirm('Are you sure you want to delete ALL sections for this amud? This cannot be undone.')) {
         return;
       }
-      
-      addMessage('Bulk delete feature coming soon. Please delete sections individually for now.', 'info');
+
+      try {
+        const ids = existingSections.value.map(s => s.id);
+        let deleted = 0;
+
+        for (const id of ids) {
+          await axios.delete(`/api/sections/${id}`);
+          deleted++;
+        }
+
+        // Clear local state
+        sections.value = new Array(6).fill(null);
+        dirtySections.value.clear();
+        addMessage(`Deleted ${deleted} section(s)`, 'success');
+      } catch (err) {
+        addMessage(`Error deleting sections: ${err.message}`, 'error');
+      }
     };
     
     // Watch for amud changes
@@ -237,6 +277,8 @@ export default {
       dirtyCount,
       canSaveAll,
       messages,
+      sectionFormRefs,
+      setSectionFormRef,
       getSectionByNumber,
       onSectionSaved,
       onSectionDeleted,
@@ -381,16 +423,4 @@ export default {
   }
 }
 
-/* CSS Variables that should be defined in main styles */
-:root {
-  --success-light: #d4edda;
-  --success-color: #28a745;
-  --success-dark: #155724;
-  --danger-light: #f8d7da;
-  --danger-color: #dc3545;
-  --danger-dark: #721c24;
-  --info-light: #cce7ff;
-  --info-color: #007bff;
-  --info-dark: #004085;
-}
 </style>

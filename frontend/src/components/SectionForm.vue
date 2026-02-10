@@ -142,8 +142,8 @@ export default {
       required: true
     }
   },
-  emits: ['section-saved', 'section-deleted', 'section-error'],
-  setup(props, { emit }) {
+  emits: ['section-saved', 'section-deleted', 'section-error', 'dirty-change'],
+  setup(props, { emit, expose }) {
     const loading = ref(false);
     const errors = ref({});
     const lastSaved = ref(null);
@@ -317,7 +317,10 @@ export default {
     watch(isDirty, (newValue) => {
       emit('dirty-change', { sectionNumber: props.sectionNumber, isDirty: newValue });
     });
-    
+
+    // Expose methods for parent component (bulk operations)
+    expose({ saveSection, isDirty, isValid });
+
     return {
       formData,
       loading,
