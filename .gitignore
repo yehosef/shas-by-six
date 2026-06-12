@@ -12,4 +12,15 @@ build/
 *.swo
 *~
 frontend/dist/
-archive/legacy-php/project/node_modules/
+
+# test artifacts
+test-results/
+playwright-report/
+
+# generated section-naming artifacts
+scripts/output/
+
+# legacy archive (kept on disk, not in git)
+archive/legacy-php/project/
+archive/legacy-php/shasbysix.db
+.playwright-mcp/
