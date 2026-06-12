@@ -22,15 +22,25 @@ const __dirname = path.dirname(__filename);
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Render terminates TLS at its proxy; trust it so req.ip is the visitor, not the proxy
+app.set('trust proxy', 1);
+
 const limiter = rateLimit({
     windowMs: 15 * 60 * 1000,
     max: 500
 });
 
+const loginLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    message: { error: 'Too many login attempts, try again later' }
+});
+
 app.use(helmet());
 app.use(cors());
 app.use(express.json());
-app.use(limiter);
+app.use('/api', limiter);
+app.use('/api/auth/login', loginLimiter);
 
 // Clean up expired sessions on startup and every hour
 import { run as dbRun, get as dbGet } from './config/database.js';
@@ -65,6 +75,9 @@ if (process.env.NODE_ENV === 'production') {
 
     // Handle SPA routing - serve index.html for all non-API routes
     app.get('*', (req, res) => {
+        if (req.path.startsWith('/api/')) {
+            return res.status(404).json({ error: 'Not Found' });
+        }
         res.sendFile(path.join(frontendPath, 'index.html'));
     });
 }

@@ -7,8 +7,8 @@ const __dirname = path.dirname(__filename);
 
 const DATA_PATH = path.resolve(__dirname, '../../data/talmud-json');
 
-// In-memory LRU cache for loaded JSON files (max 30 files to bound memory)
-const MAX_CACHE_SIZE = 30;
+// In-memory LRU cache for loaded JSON files
+const MAX_CACHE_SIZE = 10; // ~3 tractates (gemara+rashi+tosafot); keeps parsed JSON under Render free tier 512MB
 const cache = new Map();
 
 function loadJsonFile(filePath) {

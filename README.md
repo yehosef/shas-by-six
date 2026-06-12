@@ -54,9 +54,9 @@ This will start:
 
 ### Default Admin Account
 
-After seeding the database, you can login with:
+After seeding the database locally, you can login with:
 - Username: `admin`
-- Password: `admin123`
+- Password: `admin123` (**local development only** — set `ADMIN_PASSWORD` when seeding for any deployed environment; the production admin password is rotated and never committed)
 
 ## Architecture
 
