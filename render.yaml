@@ -13,5 +13,9 @@ services:
         generateValue: true
       - key: DATABASE_PATH
         value: ./db/shas_by_six.db
+      - key: TURSO_DATABASE_URL
+        sync: false
+      - key: TURSO_AUTH_TOKEN
+        sync: false
       - key: PORT
         value: 10000

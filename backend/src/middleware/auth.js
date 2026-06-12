@@ -14,7 +14,7 @@ export const authenticate = async (req, res, next) => {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         
         const session = await get(
-            'SELECT * FROM sessions WHERE token = ? AND expires_at > datetime("now")',
+            "SELECT * FROM sessions WHERE token = ? AND expires_at > datetime('now')",
             [token]
         );
         
@@ -73,7 +73,7 @@ export const optionalAuth = async (req, res, next) => {
         const decoded = jwt.verify(token, process.env.JWT_SECRET);
         
         const session = await get(
-            'SELECT * FROM sessions WHERE token = ? AND expires_at > datetime("now")',
+            "SELECT * FROM sessions WHERE token = ? AND expires_at > datetime('now')",
             [token]
         );
         

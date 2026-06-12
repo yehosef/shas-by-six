@@ -1,6 +1,7 @@
 import express from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
+import { randomUUID } from 'crypto';
 import { body, validationResult } from 'express-validator';
 import { get, run } from '../config/database.js';
 import { authenticate } from '../middleware/auth.js';
@@ -8,7 +9,9 @@ import { authenticate } from '../middleware/auth.js';
 const router = express.Router();
 
 const generateToken = (userId) => {
-    return jwt.sign({ userId }, process.env.JWT_SECRET, { expiresIn: '7d' });
+    // jti keeps tokens unique even for same-user logins within the same second
+    // (iat has whole-second resolution; sessions.token has a UNIQUE constraint)
+    return jwt.sign({ userId, jti: randomUUID() }, process.env.JWT_SECRET, { expiresIn: '7d' });
 };
 
 router.post('/register', [
@@ -48,7 +51,7 @@ router.post('/register', [
         const token = generateToken(result.id);
         
         await run(
-            'INSERT INTO sessions (user_id, token, expires_at) VALUES (?, ?, datetime("now", "+7 days"))',
+            "INSERT INTO sessions (user_id, token, expires_at) VALUES (?, ?, datetime('now', '+7 days'))",
             [result.id, token]
         );
         
@@ -103,7 +106,7 @@ router.post('/login', [
         const token = generateToken(user.id);
         
         await run(
-            'INSERT INTO sessions (user_id, token, expires_at) VALUES (?, ?, datetime("now", "+7 days"))',
+            "INSERT INTO sessions (user_id, token, expires_at) VALUES (?, ?, datetime('now', '+7 days'))",
             [user.id, token]
         );
         
